@@ -112,3 +112,7 @@ def delete_file(path: str, confirm: bool = False) -> dict:
 
 app = mcp.streamable_http_app(transport_security=security)
 ```
+
+
+app = mcp.streamable_http_app(transport_security=security)
+```
