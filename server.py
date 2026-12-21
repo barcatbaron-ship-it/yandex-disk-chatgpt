@@ -1,4 +1,4 @@
-```python
+
 import os
 import requests
 from mcp.server.fastmcp import FastMCP
@@ -115,4 +115,4 @@ app = mcp.streamable_http_app(transport_security=security)
 
 
 app = mcp.streamable_http_app(transport_security=security)
-```
+
