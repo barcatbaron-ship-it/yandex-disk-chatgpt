@@ -19,16 +19,19 @@ mcp = FastMCP("Мой Яндекс Диск", stateless_http=True)
 
 def api(method, path, **kwargs):
     if not TOKEN:
-        raise RuntimeError("На сервере не задана переменная YANDEX_DISK_TOKEN.")
+        raise RuntimeError(
+            "На сервере не задана переменная YANDEX_DISK_TOKEN."
+        )
 
     headers = kwargs.pop("headers", {})
     headers["Authorization"] = f"OAuth {TOKEN}"
 
     response = requests.request(
-        method, BASE + path,
+        method,
+        BASE + path,
         headers=headers,
         timeout=60,
-        **kwargs
+        **kwargs,
     )
 
     if response.status_code >= 400:
@@ -51,67 +54,97 @@ def api(method, path, **kwargs):
 def list_files(path: str = "disk:/", limit: int = 100) -> dict:
     """Показать файлы и папки в указанной папке Диска."""
     limit = max(1, min(limit, 1000))
-    return api("GET", "/resources", params={"path": path, "limit": limit})
+
+    return api(
+        "GET",
+        "/resources",
+        params={"path": path, "limit": limit},
+    )
 
 
 @mcp.tool()
 def search_files(query: str, limit: int = 100) -> dict:
     """Найти файлы и папки по имени или содержимому."""
     limit = max(1, min(limit, 1000))
-    return api("GET", "/resources/search", params={"text": query, "limit": limit})
+
+    return api(
+        "GET",
+        "/resources/search",
+        params={"text": query, "limit": limit},
+    )
 
 
 @mcp.tool()
 def get_file_info(path: str) -> dict:
     """Получить сведения о файле или папке."""
-    return api("GET", "/resources", params={"path": path})
+    return api(
+        "GET",
+        "/resources",
+        params={"path": path},
+    )
 
 
 @mcp.tool()
 def download_link(path: str) -> dict:
     """Получить временную ссылку для скачивания файла."""
-    return api("GET", "/resources/download", params={"path": path})
+    return api(
+        "GET",
+        "/resources/download",
+        params={"path": path},
+    )
 
 
 @mcp.tool()
 def upload_file(path: str, download_url: str) -> dict:
-    """Загрузить файл по общедоступной прямой ссылке в указанное место на Диске."""
-    return api("POST", "/resources/upload", params={"path": path, "url": download_url})
+    """Загрузить файл по общедоступной прямой ссылке на Диск."""
+    return api(
+        "POST",
+        "/resources/upload",
+        params={"path": path, "url": download_url},
+    )
 
 
 @mcp.tool()
 def create_folder(path: str) -> dict:
     """Создать папку."""
-    return api("PUT", "/resources", params={"path": path})
+    return api(
+        "PUT",
+        "/resources",
+        params={"path": path},
+    )
 
 
 @mcp.tool()
-def move_or_rename(source_path: str, destination_path: str, overwrite: bool = False) -> dict:
+def move_or_rename(
+    source_path: str,
+    destination_path: str,
+    overwrite: bool = False,
+) -> dict:
     """Переместить или переименовать файл/папку."""
-    return api("POST", "/resources/move", params={
-        "from": source_path,
-        "path": destination_path,
-        "overwrite": str(overwrite).lower()
-    })
+    return api(
+        "POST",
+        "/resources/move",
+        params={
+            "from": source_path,
+            "path": destination_path,
+            "overwrite": str(overwrite).lower(),
+        },
+    )
 
 
 @mcp.tool()
 def delete_file(path: str, confirm: bool = False) -> dict:
-    """Удалить файл или папку только после подтверждения пользователя."""
+    """Удалить файл или папку только после явного подтверждения."""
     if confirm is not True:
         raise ValueError(
-            "Сначала запросите у пользователя явное подтверждение удаления."
+            "Удаление не выполнено. Сначала запросите явное подтверждение."
         )
 
-    return api("DELETE", "/resources", params={
-        "path": path,
-        "permanently": "false"
-    })
+    return api(
+        "DELETE",
+        "/resources",
+        params={"path": path, "permanently": "false"},
+    )
 
 
 app = mcp.streamable_http_app(transport_security=security)
-```
-
-
-app = mcp.streamable_http_app(transport_security=security)
-
