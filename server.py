@@ -1,11 +1,15 @@
 import os
 import requests
+
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+
 
 TOKEN = os.environ.get("YANDEX_DISK_TOKEN", "").strip()
 BASE = "https://cloud-api.yandex.net/v1/disk"
 
+
+# Настройки защиты для Render
 security = TransportSecuritySettings(
     enable_dns_rebinding_protection=True,
     allowed_hosts=[
@@ -14,9 +18,16 @@ security = TransportSecuritySettings(
     ],
 )
 
-mcp = FastMCP("Мой Яндекс Диск", stateless_http=True)
+
+# Создание MCP-сервера
+mcp = FastMCP(
+    "Мой Яндекс Диск",
+    stateless_http=True,
+    transport_security=security,
+)
 
 
+# Общая функция обращения к API Яндекс Диска
 def api(method, path, **kwargs):
     if not TOKEN:
         raise RuntimeError(
@@ -31,7 +42,7 @@ def api(method, path, **kwargs):
         BASE + path,
         headers=headers,
         timeout=60,
-        **kwargs,
+        **kwargs
     )
 
     if response.status_code >= 400:
@@ -50,6 +61,7 @@ def api(method, path, **kwargs):
     return response.json()
 
 
+# 1. Просмотр файлов и папок
 @mcp.tool()
 def list_files(path: str = "disk:/", limit: int = 100) -> dict:
     """Показать файлы и папки в указанной папке Диска."""
@@ -58,10 +70,14 @@ def list_files(path: str = "disk:/", limit: int = 100) -> dict:
     return api(
         "GET",
         "/resources",
-        params={"path": path, "limit": limit},
+        params={
+            "path": path,
+            "limit": limit,
+        }
     )
 
 
+# 2. Поиск файлов
 @mcp.tool()
 def search_files(query: str, limit: int = 100) -> dict:
     """Найти файлы и папки по имени или содержимому."""
@@ -70,57 +86,74 @@ def search_files(query: str, limit: int = 100) -> dict:
     return api(
         "GET",
         "/resources/search",
-        params={"text": query, "limit": limit},
+        params={
+            "text": query,
+            "limit": limit,
+        }
     )
 
 
+# 3. Информация о файле
 @mcp.tool()
 def get_file_info(path: str) -> dict:
     """Получить сведения о файле или папке."""
     return api(
         "GET",
         "/resources",
-        params={"path": path},
+        params={
+            "path": path,
+        }
     )
 
 
+# 4. Получение ссылки на скачивание
 @mcp.tool()
 def download_link(path: str) -> dict:
     """Получить временную ссылку для скачивания файла."""
     return api(
         "GET",
         "/resources/download",
-        params={"path": path},
+        params={
+            "path": path,
+        }
     )
 
 
+# 5. Загрузка файла по ссылке
 @mcp.tool()
 def upload_file(path: str, download_url: str) -> dict:
     """Загрузить файл по общедоступной прямой ссылке на Диск."""
     return api(
         "POST",
         "/resources/upload",
-        params={"path": path, "url": download_url},
+        params={
+            "path": path,
+            "url": download_url,
+        }
     )
 
 
+# 6. Создание папки
 @mcp.tool()
 def create_folder(path: str) -> dict:
-    """Создать папку."""
+    """Создать папку на Яндекс Диске."""
     return api(
         "PUT",
         "/resources",
-        params={"path": path},
+        params={
+            "path": path,
+        }
     )
 
 
+# 7. Перемещение и переименование
 @mcp.tool()
 def move_or_rename(
     source_path: str,
     destination_path: str,
     overwrite: bool = False,
 ) -> dict:
-    """Переместить или переименовать файл/папку."""
+    """Переместить или переименовать файл или папку."""
     return api(
         "POST",
         "/resources/move",
@@ -128,23 +161,33 @@ def move_or_rename(
             "from": source_path,
             "path": destination_path,
             "overwrite": str(overwrite).lower(),
-        },
+        }
     )
 
 
+# 8. Удаление файла или папки
 @mcp.tool()
 def delete_file(path: str, confirm: bool = False) -> dict:
-    """Удалить файл или папку только после явного подтверждения."""
+    """Удалить файл или папку только после явного подтверждения пользователя."""
+
     if confirm is not True:
         raise ValueError(
-            "Удаление не выполнено. Сначала запросите явное подтверждение."
+            "Удаление не выполнено. "
+            "Сначала запросите у пользователя явное подтверждение."
         )
 
     return api(
         "DELETE",
         "/resources",
-        params={"path": path, "permanently": "false"},
+        params={
+            "path": path,
+            "permanently": "false",
+        }
     )
+
+
+# Создание HTTP-приложения
+app = mcp.streamable_http_app()
 
 
 app = mcp.streamable_http_app(transport_security=security)
